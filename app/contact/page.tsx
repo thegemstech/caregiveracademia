@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Phone, MapPin, MessageCircle, Mail } from "lucide-react";
 import { Label, Action, Address } from "@/components/ui";
-import { Composer, Draft } from "@/components/enquiry";
+import { Enquiry, EnquiryForm } from "@/components/enquiry";
 import { More, Rich } from "@/components/rich";
 import { getSite } from "@/lib/content";
 import { need, pageMeta } from "@/lib/meta";
@@ -71,10 +71,8 @@ export default async function Page() {
               <Rich nodes={counsellor?.body || []} />
             </div>
           </div>
-          <Suspense
-            fallback={<Draft initial="" initialTopic="Fees and schedules" />}
-          >
-            <Composer />
+          <Suspense fallback={<EnquiryForm />}>
+            <Enquiry />
           </Suspense>
         </div>
       </section>

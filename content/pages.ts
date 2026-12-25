@@ -208,7 +208,7 @@ export const pages: Page[] = [
 <h2>Current student support</h2>
 <p>Class schedules, certificates and help after enrolling</p>
 <h2>Ask a counsellor</h2>
-<p>Pick a course and a topic to prepare your enquiry. WhatsApp opens separately and you choose when to send the message.</p>
+<p>Send your question here and admissions will contact you. You can also ask on WhatsApp.</p>
 <p>Leave out private details such as ID numbers and medical information.</p>`,
   },
   {

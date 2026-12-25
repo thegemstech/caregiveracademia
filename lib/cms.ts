@@ -1,20 +1,17 @@
 import "server-only";
+import { cmsSite } from "./cms-address";
 
-/** The same two settings as the Gems Tech website. */
-const api = (
-  process.env.NEXT_PUBLIC_CMS_API_URL || "https://api.thegemstech.com/api"
-).replace(/\/$/, "");
-const id = process.env.NEXT_PUBLIC_CMS_WEBSITE_ID?.trim();
 /** Without a website number the site shows the wording in the content folder. */
-export const connected = !!id;
-const refresh = Number(process.env.CMS_REFRESH_SECONDS) || 1800;
+export const connected = !!cmsSite;
+/** Seconds before a visit makes the site look for CMS changes again. */
+const refresh = Number(process.env.CMS_REFRESH_SECONDS) || 30;
 
 /**
  * Read one public CMS address. A failure throws on purpose: the visitor keeps
  * the last good copy of the page and never sees out-of-date built-in fees.
  */
 async function get<T>(path: string): Promise<T> {
-  const url = api + "/website/" + id + path;
+  const url = cmsSite + path;
   let problem = "";
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt) await new Promise((next) => setTimeout(next, 500 * attempt));

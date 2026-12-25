@@ -1,8 +1,10 @@
 "use client";
-import { useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { MessagesSquare, Copy, Phone, Check, FileText } from "lucide-react";
-import { message, price, counselling, time } from "@/lib/courses";
+import { MessagesSquare, Phone, Check, FileText, Send } from "lucide-react";
+import { cmsSite } from "@/lib/cms-address";
+import { price, counselling, time } from "@/lib/courses";
 import { tel } from "@/lib/site";
 import type { Section } from "@/lib/rich";
 import { Rich } from "./rich";
@@ -41,73 +43,157 @@ const topics = [
   "Course content",
   "Instalments",
 ];
-export function Composer() {
+export function Enquiry() {
   const { bySlug } = useSite();
   const params = useSearchParams();
   const topic = params.get("topic") || "";
   return (
-    <Draft
+    <EnquiryForm
       key={params.toString()}
       initial={bySlug(params.get("course"))?.slug || ""}
       initialTopic={topics.includes(topic) ? topic : topics[0]}
     />
   );
 }
-export function Draft({
-  initial,
-  initialTopic,
+/** Sends an enquiry to Messages in the CMS. WhatsApp stays as another way. */
+export function EnquiryForm({
+  initial = "",
+  initialTopic = topics[0],
 }: {
-  initial: string;
-  initialTopic: string;
+  initial?: string;
+  initialTopic?: string;
 }) {
-  const { branch, bySlug, whatsapp } = useSite();
-  const [id, set] = useState(initial),
-    [topic, choose] = useState(initialTopic);
-  const [edit, write] = useState<string | null>(null),
-    [status, report] = useState("");
-  const original = message(bySlug(id), topic);
-  const text = edit ?? original,
-    custom = original !== text;
-  const area = useRef<HTMLTextAreaElement>(null);
-  async function copy() {
+  const { ask, branch, bySlug } = useSite();
+  const [id, set] = useState(initial);
+  const [topic, choose] = useState(initialTopic);
+  const [state, go] = useState<"" | "sending" | "sent" | "failed">("");
+  const thanks = useRef<HTMLHeadingElement>(null);
+  /** Set at once, so two quick clicks cannot send the message twice. */
+  const busy = useRef(false);
+  const course = bySlug(id);
+  useEffect(() => {
+    if (state === "sent") thanks.current?.focus();
+  }, [state]);
+
+  async function send(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy.current) return;
+    const form = new FormData(e.currentTarget);
+    const value = (name: string) => String(form.get(name) || "").trim();
+    // People never see this field. Programs that fill in every box do.
+    if (value("website")) return go("sent");
+    busy.current = true;
+    go("sending");
     try {
-      await navigator.clipboard.writeText(text);
-      report("Copied. Paste your message into the WhatsApp chat.");
+      const response = await fetch(cmsSite + "/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: value("name"),
+          phone: value("phone"),
+          ...(value("email") && { email: value("email") }),
+          subject: topic + (course ? " – " + course.short : ""),
+          message: [
+            "Course: " + (course?.title || "Not decided yet"),
+            "Asking about: " + topic,
+            "",
+            value("message") || "(No message written.)",
+          ].join("\n"),
+        }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!response.ok) throw new Error("status " + response.status);
+      go("sent");
     } catch {
-      area.current?.focus();
-      area.current?.select();
-      report(
-        "Select Copy on your device, then paste your message in WhatsApp.",
-      );
+      go("failed");
+    } finally {
+      busy.current = false;
     }
   }
-  function reset() {
-    write(null);
-    report("");
-  }
+
+  const whatsapp = (
+    <Action href={ask(course, topic)} className={cmsSite ? "link" : "btn"}>
+      <MessagesSquare size={18} />
+      {cmsSite ? "Use WhatsApp instead" : "Continue to WhatsApp"}
+    </Action>
+  );
+  if (state === "sent")
+    return (
+      <div className="composer sent">
+        <Check size={34} className="tick" aria-hidden />
+        <h3 ref={thanks} tabIndex={-1}>
+          Thank you. We have your message.
+        </h3>
+        <p>
+          Admissions will contact you using the details you gave. For a quicker
+          answer, call during opening hours.
+        </p>
+        <div className="actions">
+          <Action href={tel(branch.admissions)}>
+            <Phone size={17} />
+            {branch.admissions}
+          </Action>
+          <button type="button" className="link" onClick={() => go("")}>
+            Send another message
+          </button>
+        </div>
+      </div>
+    );
   return (
-    <form className="composer" onSubmit={(e) => e.preventDefault()}>
+    <form className="composer" onSubmit={send}>
+      {cmsSite && (
+        <div className="fields">
+          <div>
+            <label htmlFor="name">Your name</label>
+            <input
+              id="name"
+              name="name"
+              type="text"
+              autoComplete="name"
+              required
+              maxLength={100}
+              pattern=".*\S.*"
+              title="Enter your name"
+            />
+          </div>
+          <div>
+            <label htmlFor="phone">Phone or WhatsApp number</label>
+            <input
+              id="phone"
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              required
+              maxLength={24}
+              pattern="[+0-9][0-9 \(\)\-]{6,}"
+              title="Enter a phone number with at least 7 digits"
+            />
+          </div>
+          <div className="wide">
+            <label htmlFor="email">
+              Email <span>(optional)</span>
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              maxLength={150}
+            />
+          </div>
+        </div>
+      )}
       <div className="fields">
         <div>
           <label htmlFor="programme">Course</label>
-          <SelectCourse
-            value={id}
-            change={(v) => {
-              set(v);
-              reset();
-            }}
-            unsure="Help me choose"
-          />
+          <SelectCourse value={id} change={set} unsure="Help me choose" />
         </div>
         <div>
           <label htmlFor="topic">I’d like to ask about</label>
           <select
             id="topic"
             value={topic}
-            onChange={(e) => {
-              choose(e.target.value);
-              reset();
-            }}
+            onChange={(e) => choose(e.target.value)}
           >
             {topics.map((t) => (
               <option key={t}>{t}</option>
@@ -115,67 +201,42 @@ export function Draft({
           </select>
         </div>
       </div>
-      <label htmlFor="draft">Your message</label>
-      <textarea
-        ref={area}
-        id="draft"
-        aria-describedby="draft-help"
-        value={text}
-        maxLength={1000}
-        rows={5}
-        onChange={(e) => {
-          write(e.target.value);
-          report("");
-        }}
-      />
-      <p id="draft-help" className="fine">
-        {!text.trim()
-          ? "Write a message or restore the suggested text."
-          : custom
-            ? "Copy your edits, then paste them in the chat. Your personal wording stays out of the link."
-            : "You can edit this message. Changing the course or topic resets the draft."}
+      {cmsSite && (
+        <>
+          <label htmlFor="message">
+            Your message <span>(optional)</span>
+          </label>
+          <textarea id="message" name="message" maxLength={2000} rows={4} />
+          <div className="trap" aria-hidden>
+            <label htmlFor="website">Leave this empty</label>
+            <input
+              id="website"
+              name="website"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+            />
+          </div>
+          <p className="fine">
+            Admissions will use these details to answer your enquiry. See our{" "}
+            <Link href="/privacy">privacy policy</Link>.
+          </p>
+        </>
+      )}
+      <p role="alert" className="form-error">
+        {state === "failed" &&
+          "Your message was not sent. Check your connection and try again, or call " +
+            branch.admissions +
+            "."}
       </p>
       <div className="actions">
-        <button
-          type="button"
-          className="link"
-          disabled={!text.trim()}
-          onClick={copy}
-        >
-          {status.startsWith("Copied") ? (
-            <Check size={18} />
-          ) : (
-            <Copy size={18} />
-          )}
-          Copy message
-        </button>
-        {custom && (
-          <button type="button" className="link" onClick={reset}>
-            Restore suggestion
+        {cmsSite && (
+          <button className="btn" disabled={state === "sending"}>
+            <Send size={18} />
+            {state === "sending" ? "Sending…" : "Send message"}
           </button>
         )}
-      </div>
-      <p aria-live="polite" className="fine">
-        {status}
-      </p>
-      <div className="actions">
-        {text.trim() ? (
-          <Action
-            className="btn"
-            href={custom ? whatsapp("").split("?")[0] : whatsapp(original)}
-          >
-            <MessagesSquare size={18} />
-            Continue to WhatsApp
-          </Action>
-        ) : (
-          <button className="btn" disabled>
-            Continue to WhatsApp
-          </button>
-        )}
-        <Action href={tel(branch.admissions)}>
-          <Phone size={17} />
-          Call admissions
-        </Action>
+        {whatsapp}
       </div>
     </form>
   );

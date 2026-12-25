@@ -13,7 +13,7 @@ npm run dev
 
 | Command | Purpose |
 | --- | --- |
-| npm run build, then npm start | The normal site. It runs on a Node.js server and picks up CMS changes within about 30 minutes |
+| npm run build, then npm start | The normal site. It runs on a Node.js server and picks up CMS changes in about half a minute |
 | npm run build:static | Plain files in `out/` for hosts without Node.js. CMS changes appear only after another build and upload |
 | npm test | Checks `out/`. Use `npm test -- http://localhost:3000` to check a running site |
 | npm run lint and npm run typecheck | Code checks |
@@ -27,7 +27,7 @@ Set these in the build and hosting environment or in a local `.env.local` file. 
 | --- | --- | --- |
 | NEXT_PUBLIC_CMS_WEBSITE_ID | none | This site's number in the CMS. Without it the site shows the wording in `content/` |
 | NEXT_PUBLIC_CMS_API_URL | https://api.thegemstech.com/api | CMS address |
-| CMS_REFRESH_SECONDS | 1800 | How often a page may ask the CMS for changes |
+| CMS_REFRESH_SECONDS | 30 | Seconds before a visit makes the site check the CMS again. That visitor still gets the saved page at once, and the next visit shows the change |
 | NEXT_PUBLIC_SITE_URL | https://butwal.caregiveracademia.com | Origin for canonical links, social images, structured data and sitemap |
 | NEXT_PUBLIC_PREVIEW | false | Set to true for a private review build that asks search engines to stay away |
 | NEXT_PUBLIC_PUBLISH_GUIDE | false | Shows the draft guide when no CMS is connected |
@@ -67,6 +67,7 @@ The script adds only what is missing. It never replaces something that is alread
 | Page wording | Pages |
 | Header menu, Privacy and Terms links | Menu Management |
 | Footer links | Footer Management |
+| Read contact form messages | Messages |
 
 Writing rules for the editor:
 
@@ -110,8 +111,9 @@ Team images use the three staff members’ published portraits. Other training, 
 ## Integrations and privacy
 
 - The admission page displays the selected programme locally. Only the branch parameter goes to the existing [application portal](https://crm.caregiveracademia.com/student-info?branch=Butwal). Applications are submitted there. [Certificate verification](https://crm.caregiveracademia.com/certificate) runs separately.
-- A standard course or topic opens a prefilled WhatsApp draft. Any custom text stays on the device. The student copies it, opens WhatsApp and pastes it there. Without clipboard access the text is selected for manual copying. Nothing sends automatically.
-- The directory keeps the search term, category, sort and course slugs in the browser tab’s session storage. A comparison URL contains only course slugs. The frontend has no tracking scripts, callback endpoint, contact database, login or uploaded documents.
+- The contact form sends the name, phone, optional email, course, topic and message from the visitor’s browser to Messages in the CMS, which also records the IP address and browser. Without a CMS website number only the WhatsApp button shows. The CMS does not send an email when a message arrives.
+- The WhatsApp button opens a prefilled draft with the course and topic. The visitor sends it themselves.
+- The directory keeps the search term, category, sort and course slugs in the browser tab’s session storage. A comparison URL contains only course slugs. The frontend has no tracking scripts, login or uploaded documents.
 - Directions open a Google link. No embedded map loads on a visit. External study and recruitment providers open separately.
 
 - The matcher, care moments and planner run in the page. They do not store or send answers. Phrase audio uses the visitor’s own browser voice and appears only when one is installed. Some browsers use an online voice service.
@@ -125,7 +127,7 @@ Ask the Japanese and Hebrew instructors to approve the First phrases page, and t
 1. Ask the branch to reconfirm the published 2026 fees and ranges, practical and field hours, entry criteria, materials, language components, certification details and next intake. No start date, available seats, graduate outcomes or credentials have been inferred.
 2. Confirm reuse rights for the official logo and three staff portraits and verify names and roles. Replace illustrative photos with approved classroom photographs if available. The campus page uses the visit guide in the brief. A gallery needs consented entrance, lab and workshop photos with approved captions.
 3. Confirm the map opens the expected pin on local devices. The supplied Google short link resolved to a search for Caregiver Academia Butwal. Office hours follow the brief and the branch contact page. Check the business listing for consistent closing times.
-4. Review the April 2026 policies with the branch. The published policy covers enrolment data and potential cookies. It does not specifically describe the new comparison session storage, WhatsApp drafts and clipboard, Google directions or the separate portal flow. Confirm current refund wording and the separate provider arrangements. No replacement legal language has been invented.
+4. Review the April 2026 policies with the branch. The published policy covers enrolment data and potential cookies. It does not specifically describe the new comparison session storage, the contact form and CMS messages, WhatsApp drafts, Google directions or the separate portal flow. Confirm current refund wording and the separate provider arrangements. No replacement legal language has been invented.
 5. Review the draft student guide. Confirm which, if any, programme credentials can be promoted with current evidence. Confirm the two external CRM screens with test accounts supplied by the branch before sending real applications. No test applications, calls or messages were sent.
 6. Set canonical origin and preview flags, rebuild, and verify production routing. The server build redirects the old addresses itself. The static build creates a redirect file at each old path and a host-compatible `_redirects` list. Configure equivalent HTTP 301 rules on hosts that ignore this file. Keep `/#courses` and `/#faq`. Check the host’s real HTTP 404 response and submit the public sitemap after launch.
 
